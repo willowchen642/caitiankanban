@@ -135,6 +135,18 @@ td{padding:8px 6px;border-bottom:1px solid #eef2ee;vertical-align:middle}
         <p style="font-size:11.5px;color:var(--sub);margin-top:12px">注：本示例使用本地微店+快团团抓单缓存；正式版接入飞书后，私域（客服微信/可乐微信）将并入此处统一统计。</p>
       </section>
     </div>
+    <section class="panel" style="margin-top:14px">
+      <div class="sec-head">
+        <h2>近期客单明细（谁下单了什么）</h2>
+        <input id="orderSearch" class="search" type="search" placeholder="搜客户、商品名或渠道" />
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>日期</th><th>客户</th><th>渠道</th><th>购买商品</th><th class="num">金额</th><th class="num">已核毛利</th></tr></thead>
+          <tbody id="orderFeedBody"></tbody>
+        </table>
+      </div>
+    </section>
   </div>
 
   <!-- VIEW 2: SUPPLIER -N -->
@@ -317,6 +329,25 @@ function render(){
     col.onmouseenter=show;col.onclick=show;bars.appendChild(col);
   }
 
+  // Order feed (who ordered what, newest first)
+  const oq=$('orderSearch')?.value.trim().toLowerCase()||'';
+  const ofb=$('orderFeedBody');
+  if(ofb){
+    ofb.replaceChildren();
+    const feed=[...rows].reverse().filter(r=>{
+      if(!oq)return true;
+      const itemTxt=r.i.map(x=>DICT[x[0]]||'').join(' ');
+      return ((r.b||'')+' '+r.p+' '+itemTxt).toLowerCase().includes(oq);
+    });
+    for(const r of feed.slice(0,100)){
+      const itemTxt=r.i.map(x=>`${DICT[x[0]]||'未知'} ×${x[1]}`).join(' / ');
+      const gp=r.c!=null?fmt(r.t-r.c-(r.f||0)):'—';
+      const tr=document.createElement('tr');
+      tr.innerHTML=`<td style="white-space:nowrap">${r.d}</td><td><b>${r.b||'匿名'}</b></td><td><span class="tag">${r.p}</span></td><td>${itemTxt}</td><td class="num"><b>${fmt(r.t)}</b></td><td class="num" style="color:var(--green)">${gp}</td>`;
+      ofb.appendChild(tr);
+    }
+  }
+
   // Supplier -N table
   const sq=$('supSearch').value.trim().toLowerCase(), sf=$('supFilter').value;
   let supList=[...byItem.values()].map(it=>{
@@ -379,7 +410,7 @@ document.querySelectorAll('.nav-btn').forEach(b=>b.onclick=()=>{
 });
 $('startDate').onchange=()=>{document.querySelectorAll('.tab').forEach(b=>b.classList.remove('active'));render();};
 $('endDate').onchange=()=>{document.querySelectorAll('.tab').forEach(b=>b.classList.remove('active'));render();};
-$('supSearch').oninput=render;$('supFilter').onchange=render;$('buyerSearch').oninput=render;$('invSearch').oninput=render;
+$('orderSearch').oninput=render;$('supSearch').oninput=render;$('supFilter').onchange=render;$('buyerSearch').oninput=render;$('invSearch').oninput=render;
 setPreset('month');
 </script>
 </body>
